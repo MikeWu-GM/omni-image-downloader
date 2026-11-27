@@ -136,9 +136,7 @@
 	// --- Action ---
 
 	const action = {
-		setPopup: noopAsync,
-		openPopup: noopAsync,
-		onClick: createEventTarget(),
+		onClicked: createEventTarget(),
 	};
 
 	// --- Side Panel ---

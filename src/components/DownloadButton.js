@@ -12,7 +12,7 @@ export function DownloadButton(
 	const tooltip = disabled
 		? 'Select some images to download first'
 		: loading
-			? 'If you want, you can close the extension popup\nwhile the images are downloading!'
+			? 'If you want, you can close the side panel\nwhile the images are downloading!'
 			: 'Download selected images';
 
 	return html`

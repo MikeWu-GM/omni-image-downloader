@@ -31,8 +31,13 @@ export async function buildFirefox() {
 	await fs.emptyDir(config.firefox.build);
 	await fs.copy(config.build, config.firefox.build);
 	const manifestPath = join(config.firefox.build, 'manifest.json');
-	const manifest = await fs.readJson(manifestPath);
-	await fs.writeJson(manifestPath, { ...manifest, ...config.firefox.manifest }, { spaces: '\t' });
+	const { side_panel: _sidePanel, permissions = [], ...baseManifest } = await fs.readJson(manifestPath);
+	const firefoxPermissions = permissions.filter((permission: string) => permission !== 'sidePanel');
+	await fs.writeJson(
+		manifestPath,
+		{ ...baseManifest, permissions: firefoxPermissions, ...config.firefox.manifest },
+		{ spaces: '\t' }
+	);
 }
 
 export async function buildZip() {

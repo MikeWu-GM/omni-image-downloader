@@ -28,7 +28,7 @@ If you are a developer looking to build, customize, or contribute to **OmniImage
 - **⚡ High-Concurrency Download Engine**: Configurable parallel download throttling (`1` to `128` concurrent downloads) with automatic Blob/format sniffing queues and real-time progress tracking in the sticky status toolbar.
 - **🎯 Natural Dimension & Dynamic Format Filtering**: Reads true `naturalWidth` / `naturalHeight` directly from the live DOM, detects actual image formats dynamically (including extensionless CDN URLs and WebP), and normalizes file extensions on save.
 - **📁 Smart Subfolders & Source Bookmarks**: Automatically prefills sanitized webpage titles as download subfolders, disambiguates duplicate tab folder names, and optionally generates a local `source.html` redirect bookmark alongside downloaded assets.
-- **🔒 Tab-Scoped Side Panel Isolation**: Run in either floating Popup mode or persistent **Side Panel** mode locked to its originating tab without cross-tab state pollution.
+- **🔒 Tab-Scoped Side Panel Isolation**: Runs in a persistent **Side Panel** locked to its originating tab without cross-tab state pollution.
 - **🔍 Deep DOM & ShadowRoot Sniffing**: Recursively traverses standard `<img>` tags, CSS `background-image`, Web Components inside `ShadowRoot`, and page-sandboxed `Blob`/Canvas objects.
 - **🧹 Smart Deduplication Engine**: Automatically folds `@2x` retina assets and numeric width suffixes (`-500x500`), matching hash patterns across folders while isolating multi-level country domains (`.co.uk`).
 - **🛡️ 100% Private & Local**: Zero analytics, zero ads, zero tracking, zero external requests. Everything runs purely on your local machine.

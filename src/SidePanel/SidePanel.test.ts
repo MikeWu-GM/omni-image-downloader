@@ -13,12 +13,9 @@ beforeEach(() => {
 	};
 	(global as any).chrome.tabs.onUpdated = { addListener: mock(), removeListener: mock() };
 	(global as any).chrome.tabs.onActivated = { addListener: mock(), removeListener: mock() };
-	(global as any).chrome.action = {
-		setPopup: mock(),
-		openPopup: mock(),
-	};
 	(global as any).chrome.sidePanel = {
 		open: mock(),
+		setOptions: mock(),
 	};
 	(global as any).chrome.windows.getCurrent = mock((callback: any) => callback({ id: 'window' }));
 	(global as any).chrome.tabs.query = mock((query: any, callback: any) => callback([{ id: 'tab-1' }]));
@@ -59,7 +56,7 @@ it(`renders images and detects extension for extensionless cached images`, async
 		})
 	);
 
-	require('./Popup');
+	require('./SidePanel');
 
 	await new Promise((resolve) => setTimeout(resolve, 50));
 

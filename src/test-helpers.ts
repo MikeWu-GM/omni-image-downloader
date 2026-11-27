@@ -22,7 +22,6 @@ export const mockChrome = (opts?: { storage?: Record<string, any> }) => {
 	const store = opts?.storage ?? {};
 	const chrome = mockRecursivePartial<any>({
 		action: {
-			setPopup: mock(),
 			onClicked: createChromeEvent(),
 		},
 		sidePanel: {

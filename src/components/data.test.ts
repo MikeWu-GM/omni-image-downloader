@@ -14,6 +14,7 @@ import {
 	currentSelectedImages,
 	customLargeThreshold,
 	customSmallThreshold,
+	defaults,
 	filterMaxHeight,
 	filterMaxHeightEnabled,
 	filterMaxWidth,
@@ -39,7 +40,6 @@ import {
 	matchingImages,
 	newFileName,
 	normalizeExtension,
-	openMode,
 	reloadImagesWhenPageLoads,
 	scriptError,
 	selectedFormats,
@@ -95,7 +95,6 @@ function setupMocks(initialStorage?: Record<string, any>) {
 beforeEach(() => {
 	setLockedTabId(null);
 	isIncognitoContext.value = false;
-	openMode.value = 'sidebar';
 	filterUrl.value = '';
 	filterUrlMode.value = 'normal';
 	showAdvancedFilters.value = true;
@@ -122,7 +121,7 @@ describe('useOptions', () => {
 		it('should initialize with default values when chrome.storage is empty', async () => {
 			await initialize();
 
-			expect(openMode.value).toBe('sidebar');
+			expect('open_mode' in defaults).toBe(false);
 			expect(filterUrl.value).toBe('');
 			expect(filterUrlMode.value).toBe('normal');
 			expect(showAdvancedFilters.value).toBe(true);
@@ -187,15 +186,6 @@ describe('useOptions', () => {
 
 			const stored = await chrome.storage.local.get(['filter_url_mode']);
 			expect(stored.filter_url_mode).toBe('regex');
-		});
-
-		it('should update openMode signal and sync to storage', async () => {
-			await initialize();
-
-			openMode.value = 'popup';
-
-			const stored = await chrome.storage.local.get(['open_mode']);
-			expect(stored.open_mode).toBe('popup');
 		});
 	});
 

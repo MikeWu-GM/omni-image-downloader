@@ -20,7 +20,6 @@ import { getImageExtension } from './useImageStats.js';
 /** @typedef {typeof defaults} Options */
 export const defaults = {
 	// UI
-	open_mode: 'sidebar',
 	theme: 'light',
 	// Filters
 	filter_url: '',
@@ -83,8 +82,6 @@ export const initialized = signal(false);
 export const isIncognitoContext = signal(false);
 
 // UI
-export const openMode = storedSignal('open_mode');
-
 export const theme = storedSignal('theme');
 
 // Scope & Tab Groups
@@ -206,7 +203,6 @@ export const initialize = action(async () => {
 	const stored = await chrome.storage.local.get(null);
 
 	const options = {
-		open_mode: openMode,
 		theme: theme,
 		filter_url: filterUrl,
 		filter_url_mode: filterUrlMode,
@@ -783,7 +779,7 @@ export const loadImagesFromActiveTab = action(
 );
 
 /**
- * Neither the popup nor `findImages()` can read the page's `blob:` URLs - see `readBlobUrls()`.
+ * Neither the side panel nor `findImages()` can read the page's `blob:` URLs - see `readBlobUrls()`.
  * @template {{ frameId: number, result?: ReturnType<typeof findImages> extends Promise<infer R> ? R : never }} Message
  */
 async function withBlobUrlsRead(/** @type {number} */ tabId, /** @type {Message} */ message) {

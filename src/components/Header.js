@@ -30,7 +30,6 @@ import {
 	setAllTabGroupsCollapsed,
 	onlyImagesFromLinks,
 	onlyUniqueImages,
-	openMode,
 	scriptError,
 	selectedFormats,
 	showAdvancedFilters,
@@ -79,31 +78,6 @@ export function Header(/** @type {Object} */ props) {
 
 	const hostnameIsLimited = useComputed(() => limitedAccessHostnames.test(hostname.value));
 
-	const openModeButton = chrome.sidePanel
-		? html`
-				<button
-					type="button"
-					class="min-w-8"
-					title=${openMode.value === 'sidebar' ? 'Switch to popup mode' : 'Switch to sidebar mode'}
-					onClick=${async () => {
-						if (openMode.value === 'sidebar') {
-							openMode.value = 'popup';
-							const tabId = getLockedTabId();
-							if (tabId != null && chrome.sidePanel?.setOptions) {
-								chrome.sidePanel.setOptions({ tabId, enabled: false })?.catch?.(() => {});
-							}
-							openPopup();
-						} else {
-							openMode.value = 'sidebar';
-							openSidebar();
-						}
-					}}
-				>
-					<img class="inline w-5" src=${openMode.value === 'sidebar' ? '/images/window.svg' : '/images/sidebar.svg'} />
-				</button>
-			`
-		: null;
-
 	const closeButton = html`
 		<button
 			type="button"
@@ -114,6 +88,9 @@ export function Header(/** @type {Object} */ props) {
 				if (tabId != null && chrome.sidePanel?.setOptions) {
 					chrome.sidePanel.setOptions({ tabId, enabled: false })?.catch?.(() => {});
 				}
+				const sidebarAction =
+					/** @type {any} */ (globalThis).browser?.sidebarAction || /** @type {any} */ (chrome).sidebarAction;
+				sidebarAction?.close?.()?.catch?.(() => {});
 				window.close();
 			}}
 		>
@@ -510,7 +487,7 @@ export function Header(/** @type {Object} */ props) {
 						<//>
 					</button>
 
-					${openModeButton} ${closeButton}
+					${closeButton}
 				</div>
 			</div>
 
@@ -523,59 +500,4 @@ export function Header(/** @type {Object} */ props) {
 			<${StatusToolbar} />
 		</header>
 	`;
-}
-
-async function openPopup() {
-	try {
-		await chrome.action.setPopup({ popup: 'src/Popup/index.html' });
-		await chrome.action.openPopup?.();
-	} catch {
-		// Ignore when browser does not allow programmatic openPopup after async transition
-	} finally {
-		window.close();
-	}
-}
-
-async function openSidebar() {
-	try {
-		const lockedId = getLockedTabId();
-		if (lockedId != null) {
-			if (chrome.sidePanel?.setOptions) {
-				chrome.sidePanel
-					.setOptions({
-						tabId: lockedId,
-						path: `src/SidePanel/index.html?tabId=${lockedId}`,
-						enabled: true,
-					})
-					?.catch?.(() => {});
-			}
-			// Call sidePanel.open synchronously before awaiting setPopup to preserve user gesture!
-			const openPromise = chrome.sidePanel.open({ tabId: lockedId });
-			await Promise.allSettled([chrome.action.setPopup({ popup: '' }), openPromise]);
-			window.close();
-			return;
-		}
-
-		await chrome.action.setPopup({ popup: '' });
-		const activeTabs = await new Promise((resolve) =>
-			chrome.tabs.query({ active: true, currentWindow: true }, resolve)
-		);
-		if (activeTabs && activeTabs.length > 0 && activeTabs[0].id != null) {
-			const tabId = activeTabs[0].id;
-			if (chrome.sidePanel?.setOptions) {
-				await chrome.sidePanel.setOptions({
-					tabId,
-					path: `src/SidePanel/index.html?tabId=${tabId}`,
-					enabled: true,
-				});
-			}
-			await chrome.sidePanel.open({ tabId });
-		} else {
-			const currentWindow = await new Promise((resolve) => chrome.windows.getCurrent(resolve));
-			await chrome.sidePanel.open({ windowId: currentWindow.id });
-		}
-		window.close();
-	} catch {
-		window.close();
-	}
 }

@@ -34,7 +34,7 @@ beforeEach(async () => {
 function trustedSender() {
 	return {
 		id: chrome.runtime.id,
-		url: chrome.runtime.getURL('src/Popup/index.html'),
+		url: chrome.runtime.getURL('src/SidePanel/index.html'),
 	};
 }
 
@@ -386,8 +386,8 @@ describe('serviceWorker cleanup completed tasks', () => {
 	});
 });
 
-describe('serviceWorker open_mode dynamic updates and installation', () => {
-	it('initializes action popup without opening any unsolicited Options tab on install', async () => {
+describe('serviceWorker installation, settings sync, and Firefox sidebarAction fallback', () => {
+	it('initializes settings without opening any unsolicited Options tab on install', async () => {
 		const installedListener = [...chrome.runtime.onInstalled.listeners][0] as (details: {
 			reason: string;
 		}) => Promise<void>;
@@ -397,33 +397,60 @@ describe('serviceWorker open_mode dynamic updates and installation', () => {
 		expect(chrome.tabs.create).not.toHaveBeenCalled();
 	});
 
-	it('updates action popup when storage changes open_mode', async () => {
-		const storageListener = [...chrome.storage.onChanged.listeners][0] as (
-			changes: Record<string, any>,
-			areaName: string
-		) => Promise<void>;
-		expect(storageListener).toBeDefined();
-
-		await chrome.storage.local.set({ open_mode: 'popup' });
-		await storageListener({ open_mode: { newValue: 'popup' } }, 'local');
-		expect(chrome.action.setPopup).toHaveBeenCalledWith({ popup: 'src/Popup/index.html' });
-
-		await chrome.storage.local.set({ open_mode: 'sidebar' });
-		await storageListener({ open_mode: { newValue: 'sidebar' } }, 'local');
-		expect(chrome.action.setPopup).toHaveBeenCalledWith({ popup: '' });
-	});
-
 	it('ignores storage changes from non-local areas or unrelated keys', async () => {
 		const storageListener = [...chrome.storage.onChanged.listeners][0] as (
 			changes: Record<string, any>,
 			areaName: string
-		) => Promise<void>;
-		chrome.action.setPopup.mockClear();
+		) => void;
+		expect(storageListener).toBeDefined();
 
-		await storageListener({ other_key: { newValue: 123 } }, 'local');
-		await storageListener({ open_mode: { newValue: 'popup' } }, 'sync');
+		storageListener({ other_key: { newValue: 123 } }, 'local');
+		storageListener({ max_concurrent_downloads: { newValue: 1 } }, 'sync');
 
-		expect(chrome.action.setPopup).not.toHaveBeenCalled();
+		const urls = [
+			'https://example.com/1.jpg',
+			'https://example.com/2.jpg',
+			'https://example.com/3.jpg',
+			'https://example.com/4.jpg',
+		];
+		const done = startBatch(urls);
+		await new Promise((r) => setTimeout(r, 10));
+		expect(chrome.downloads.download).toHaveBeenCalledTimes(4);
+
+		const onChangedListener = [...chrome.downloads.onChanged.listeners][0] as (delta: any) => void;
+		for (const id of [...downloadIds]) {
+			onChangedListener({ id, state: { current: 'complete' } });
+		}
+		await done;
+	});
+
+	it('falls back to Firefox sidebarAction when chrome.sidePanel is unavailable', async () => {
+		const firefoxChrome = mockChrome();
+		firefoxChrome.sidePanel = undefined;
+		const sidebarAction = {
+			setPanel: mock(() => Promise.resolve()),
+			open: mock(() => Promise.resolve()),
+		};
+		(globalThis as any).chrome = firefoxChrome;
+		(globalThis as any).browser = { sidebarAction };
+
+		try {
+			serviceWorkerInstance += 1;
+			await import(`${serviceWorkerPath}?${serviceWorkerInstance}`);
+
+			const actionListener = firefoxChrome.action.onClicked.addListener.mock.calls[0]?.[0];
+			expect(actionListener).toBeDefined();
+
+			actionListener({ id: 202, windowId: 3 });
+
+			expect(sidebarAction.setPanel).toHaveBeenCalledWith({
+				tabId: 202,
+				panel: 'src/SidePanel/index.html?tabId=202',
+			});
+			expect(sidebarAction.open).toHaveBeenCalledTimes(1);
+		} finally {
+			delete (globalThis as any).browser;
+		}
 	});
 });
 

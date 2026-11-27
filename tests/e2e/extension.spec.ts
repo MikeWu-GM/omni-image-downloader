@@ -34,15 +34,15 @@ export const test = base.extend<{
 export const expect = test.expect;
 
 test.describe('OmniImage Downloader Extension E2E', () => {
-	test('loads background serviceWorker and popup page with correct title and elements', async ({
+	test('loads background serviceWorker and side panel page with correct title and elements', async ({
 		context,
 		extensionId,
 	}) => {
 		expect(extensionId).toBeTruthy();
 
-		// Open extension popup page directly via chrome-extension protocol
+		// Open extension side panel page directly via chrome-extension protocol
 		const page = await context.newPage();
-		await page.goto(`chrome-extension://${extensionId}/src/Popup/index.html`);
+		await page.goto(`chrome-extension://${extensionId}/src/SidePanel/index.html`);
 
 		// Verify title and main elements
 		await expect(page).toHaveTitle('OmniImage Downloader');

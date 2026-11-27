@@ -14,7 +14,7 @@ Note: If no default download folder is set, you’ll need to choose a save locat
 ❓ FAQs
 ━━━━━━
 💭 Why does this extension need access to site data?
-To extract photos from webpages, OmniImage Downloader inspects the DOM when you activate the popup or side panel. 100% of extraction and filtering runs locally on your device — zero data, analytics, or browsing history is ever sent to any external server.
+To extract photos from webpages, OmniImage Downloader inspects the DOM when you open the side panel. 100% of extraction and filtering runs locally on your device — zero data, analytics, or browsing history is ever sent to any external server.
 
 💭 Why were some downloaded photos smaller or missing?
 OmniImage Downloader retrieves photos currently present in the page DOM, which on some websites may be thumbnails or lazy-loaded placeholders until scrolled into view.

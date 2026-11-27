@@ -17,7 +17,6 @@ import {
 	filterUrlMode,
 	hostname,
 	imagesCache,
-	openMode,
 	scriptError,
 	selectedFormats,
 	selectedImages,
@@ -37,10 +36,6 @@ describe('Header component & defaults hygiene', () => {
 	beforeEach(() => {
 		chrome = mockChrome();
 		(globalThis as any).chrome = chrome;
-		(globalThis as any).chrome.action = {
-			setPopup: mock(() => Promise.resolve()),
-			openPopup: mock(() => Promise.resolve()),
-		};
 		(globalThis as any).chrome.sidePanel = {
 			open: mock(() => Promise.resolve()),
 			setOptions: mock(() => Promise.resolve()),
@@ -54,7 +49,6 @@ describe('Header component & defaults hygiene', () => {
 		imagesCache.value = document.createElement('div');
 
 		setLockedTabId(42);
-		openMode.value = 'sidebar';
 		theme.value = 'light';
 		filterUrl.value = '';
 		filterUrlMode.value = 'normal';
@@ -244,25 +238,16 @@ describe('Header component & defaults hygiene', () => {
 		expect(selectedFormats.value).toEqual([]);
 	});
 
-	it('switches openMode between sidebar and popup and handles close button', async () => {
+	it('renders side-panel-only controls without a popup mode switcher and handles close button', () => {
 		render(html`<${Header} />`, container);
 
-		const modeBtn = container.querySelector('button[title="Switch to popup mode"]') as HTMLButtonElement;
-		expect(modeBtn).not.toBeNull();
-		await modeBtn.click();
-		expect(openMode.value).toBe('popup');
-		expect(chrome.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 42, enabled: false });
-		expect(chrome.action.setPopup).toHaveBeenCalledWith({ popup: 'src/Popup/index.html' });
-
-		render(html`<${Header} />`, container);
-		const sidebarBtn = container.querySelector('button[title="Switch to sidebar mode"]') as HTMLButtonElement;
-		sidebarBtn.click();
-		await new Promise((resolve) => setTimeout(resolve, 20));
-		expect(openMode.value).toBe('sidebar');
-		expect(chrome.sidePanel.open).toHaveBeenCalledWith({ tabId: 42 });
+		expect(container.querySelector('button[title="Switch to popup mode"]')).toBeNull();
+		expect(container.querySelector('button[title="Switch to sidebar mode"]')).toBeNull();
 
 		const closeBtn = container.querySelector('button[title="Close extension"]') as HTMLButtonElement;
+		expect(closeBtn).not.toBeNull();
 		closeBtn.click();
+		expect(chrome.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 42, enabled: false });
 		expect((globalThis as any).window.close).toHaveBeenCalled();
 	});
 

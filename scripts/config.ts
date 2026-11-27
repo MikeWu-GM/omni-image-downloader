@@ -11,6 +11,11 @@ export const firefox = {
 	build: 'build-firefox',
 	manifest: {
 		background: { scripts: ['src/background/serviceWorker.js'] },
+		sidebar_action: {
+			default_title: 'OmniImage Downloader',
+			default_icon: 'images/icon_128.png',
+			default_panel: 'src/SidePanel/index.html',
+		},
 		browser_specific_settings: {
 			gecko: {
 				id: 'omni-image-downloader@extension',

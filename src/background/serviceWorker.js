@@ -1,23 +1,19 @@
 // @ts-check
 // Handle updates
 chrome.runtime.onInstalled.addListener(async () => {
-	// Set initial popup state based on open_mode
-	await updateActionPopup();
+	await initializeSettings();
 });
 
-// Handle storage changes to update popup state and concurrency limit
-chrome.storage.onChanged.addListener(async (changes, areaName) => {
+// Handle storage changes to update concurrency limit
+chrome.storage.onChanged.addListener((changes, areaName) => {
 	if (areaName !== 'local') return;
 	if (changes.max_concurrent_downloads) {
 		setMaxConcurrentDownloads(changes.max_concurrent_downloads.newValue);
 	}
-	if (changes.open_mode) {
-		await updateActionPopup();
-	}
 });
 
-// Initialize popup state on service worker startup
-updateActionPopup();
+// Initialize settings on service worker startup
+initializeSettings();
 
 // Disable the side panel globally so newly opened tabs do not show it by default.
 // Only tabs explicitly opened by the user will have enabled: true.
@@ -25,23 +21,15 @@ if (chrome.sidePanel?.setOptions) {
 	chrome.sidePanel.setOptions({ enabled: false })?.catch?.(() => {});
 }
 
-async function updateActionPopup() {
-	const { open_mode = 'sidebar', max_concurrent_downloads } = await chrome.storage.local.get([
-		'open_mode',
-		'max_concurrent_downloads',
-	]);
+async function initializeSettings() {
+	const { max_concurrent_downloads } = await chrome.storage.local.get(['max_concurrent_downloads']);
 	if (max_concurrent_downloads != null) {
 		setMaxConcurrentDownloads(max_concurrent_downloads);
 	}
-	// Some Chromium-based browsers (e.g. Opera) don't implement the sidePanel
-	// API. Fall back to the popup so the extension stays functional there.
-	if (open_mode === 'sidebar' && chrome.sidePanel) {
-		// Clear popup so onClicked listener fires
-		await chrome.action.setPopup({ popup: '' });
-	} else {
-		// Set popup so it opens naturally
-		await chrome.action.setPopup({ popup: 'src/Popup/index.html' });
-	}
+}
+
+function getFirefoxSidebarAction() {
+	return /** @type {any} */ (globalThis).browser?.sidebarAction || /** @type {any} */ (chrome).sidebarAction;
 }
 
 // Handle icon click - open sidebar specifically for the active tab
@@ -74,6 +62,26 @@ if (chrome.sidePanel) {
 			fallbackOpen();
 		}
 	});
+} else {
+	const sidebarAction = getFirefoxSidebarAction();
+	if (sidebarAction?.open) {
+		chrome.action.onClicked.addListener((tab) => {
+			if (tab.id != null && typeof sidebarAction.setPanel === 'function') {
+				try {
+					sidebarAction
+						.setPanel({
+							tabId: tab.id,
+							panel: `src/SidePanel/index.html?tabId=${tab.id}`,
+						})
+						?.catch?.(() => {});
+				} catch {}
+			}
+			// Call sidebarAction.open synchronously to preserve the user gesture token
+			try {
+				sidebarAction.open()?.catch?.(() => {});
+			} catch {}
+		});
+	}
 }
 
 // Download images
